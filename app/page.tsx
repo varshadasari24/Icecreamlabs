@@ -1,102 +1,118 @@
-import Image from "next/image";
+'use client';
 
-export default function Home() {
+import { useEffect, useState } from 'react';
+import Link from 'next/link';
+
+type DashboardStats = {
+  total: number;
+  success_rate: number;
+  redacted: number;
+  latency_p50: number;
+  latency_p90: number;
+};
+
+export default function HomePage() {
+  const [stats, setStats] = useState<DashboardStats | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    fetch('/api/evals/dashboard')
+      .then(res => res.json())
+      .then(data => {
+        setStats(data);
+        setLoading(false);
+      })
+      .catch(err => {
+        console.error('Failed to fetch dashboard stats', err);
+        setLoading(false);
+      });
+  }, []);
+
   return (
-    <div className="font-sans grid grid-rows-[20px_1fr_20px] items-center justify-items-center min-h-screen p-8 pb-20 gap-16 sm:p-20">
-      <main className="flex flex-col gap-[32px] row-start-2 items-center sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={180}
-          height={38}
-          priority
-        />
-        <ol className="font-mono list-inside list-decimal text-sm/6 text-center sm:text-left">
-          <li className="mb-2 tracking-[-.01em]">
-            Get started by editing{" "}
-            <code className="bg-black/[.05] dark:bg-white/[.06] font-mono font-semibold px-1 py-0.5 rounded">
-              app/page.tsx
-            </code>
-            .
-          </li>
-          <li className="tracking-[-.01em]">
-            Save and see your changes instantly.
-          </li>
-        </ol>
+    <div className="min-h-screen bg-gradient-to-br from-indigo-50 to-purple-50 p-6 flex flex-col items-center space-y-8">
+      {/* Header */}
+      <h1 className="text-5xl font-extrabold text-indigo-900 drop-shadow-md">
+        AI Eval Dashboard
+      </h1>
+      <p className="text-gray-800 text-lg text-center max-w-xl drop-shadow-sm">
+        Welcome! Manage your evaluation settings, monitor AI agent metrics, and analyze trends from this dashboard.
+      </p>
 
-        <div className="flex gap-4 items-center flex-col sm:flex-row">
-          <a
-            className="rounded-full border border-solid border-transparent transition-colors flex items-center justify-center bg-foreground text-background gap-2 hover:bg-[#383838] dark:hover:bg-[#ccc] font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 sm:w-auto"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={20}
-              height={20}
-            />
-            Deploy now
-          </a>
-          <a
-            className="rounded-full border border-solid border-black/[.08] dark:border-white/[.145] transition-colors flex items-center justify-center hover:bg-[#f2f2f2] dark:hover:bg-[#1a1a1a] hover:border-transparent font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 w-full sm:w-auto md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Read our docs
-          </a>
+      {/* KPI cards */}
+      {loading ? (
+        <p className="text-indigo-700 font-medium">Loading stats...</p>
+      ) : stats ? (
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 w-full max-w-5xl">
+          <div className="p-5 bg-indigo-100 rounded-xl shadow hover:shadow-lg transition text-center">
+            <h2 className="text-lg font-semibold text-indigo-800">Total Evals</h2>
+            <p className="text-3xl font-bold text-indigo-900">{stats.total}</p>
+          </div>
+          <div className="p-5 bg-green-100 rounded-xl shadow hover:shadow-lg transition text-center">
+            <h2 className="text-lg font-semibold text-green-800">Success Rate</h2>
+            <p className="text-3xl font-bold text-green-900">{(stats.success_rate * 100).toFixed(2)}%</p>
+          </div>
+          <div className="p-5 bg-yellow-100 rounded-xl shadow hover:shadow-lg transition text-center">
+            <h2 className="text-lg font-semibold text-yellow-800">Redacted Evals</h2>
+            <p className="text-3xl font-bold text-yellow-900">{stats.redacted}</p>
+          </div>
+          <div className="p-5 bg-pink-100 rounded-xl shadow hover:shadow-lg transition text-center">
+            <h2 className="text-lg font-semibold text-pink-800">Latency P50</h2>
+            <p className="text-3xl font-bold text-pink-900">{stats.latency_p50} ms</p>
+          </div>
+          <div className="p-5 bg-purple-100 rounded-xl shadow hover:shadow-lg transition text-center">
+            <h2 className="text-lg font-semibold text-purple-800">Latency P90</h2>
+            <p className="text-3xl font-bold text-purple-900">{stats.latency_p90} ms</p>
+          </div>
         </div>
-      </main>
-      <footer className="row-start-3 flex gap-[24px] flex-wrap items-center justify-center">
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
+      ) : (
+        <p className="text-red-600 font-bold">Failed to load dashboard stats.</p>
+      )}
+
+      {/* Navigation cards */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 w-full max-w-5xl mt-8">
+        <Link
+          href="/settings"
+          className="p-6 bg-indigo-50 rounded-xl shadow hover:bg-indigo-200 hover:shadow-lg transition text-center"
         >
-          <Image
-            aria-hidden
-            src="/file.svg"
-            alt="File icon"
-            width={16}
-            height={16}
-          />
-          Learn
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
+          <h2 className="text-2xl font-semibold mb-2 text-indigo-900">Settings</h2>
+          <p className="text-indigo-800">
+            Configure eval policies, sample rates, and PII obfuscation.
+          </p>
+        </Link>
+
+        <Link
+          href="/dashboard"
+          className="p-6 bg-green-50 rounded-xl shadow hover:bg-green-200 hover:shadow-lg transition text-center"
         >
-          <Image
-            aria-hidden
-            src="/window.svg"
-            alt="Window icon"
-            width={16}
-            height={16}
-          />
-          Examples
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
+          <h2 className="text-2xl font-semibold mb-2 text-green-900">Dashboard</h2>
+          <p className="text-green-800">
+            View detailed metrics, trends, and latency percentiles.
+          </p>
+        </Link>
+
+        <Link
+          href="/evals"
+          className="p-6 bg-yellow-50 rounded-xl shadow hover:bg-yellow-200 hover:shadow-lg transition text-center"
         >
-          <Image
-            aria-hidden
-            src="/globe.svg"
-            alt="Globe icon"
-            width={16}
-            height={16}
-          />
-          Go to nextjs.org →
-        </a>
+          <h2 className="text-2xl font-semibold mb-2 text-yellow-900">Eval Details</h2>
+          <p className="text-yellow-800">
+            Drill down into individual evals with masked/unmasked fields.
+          </p>
+        </Link>
+
+        <Link
+          href="/docs"
+          className="p-6 bg-pink-50 rounded-xl shadow hover:bg-pink-200 hover:shadow-lg transition text-center"
+        >
+          <h2 className="text-2xl font-semibold mb-2 text-pink-900">Docs / Help</h2>
+          <p className="text-pink-800">
+            Find instructions, API docs, and guides for this project.
+          </p>
+        </Link>
+      </div>
+
+      <footer className="mt-12 text-gray-600">
+        &copy; {new Date().getFullYear()} AI Eval Project
       </footer>
     </div>
   );
